@@ -5,7 +5,7 @@
 
 .grid { display: grid; }
 .pad { padding: 18px; }
-.block { display: block; }
+.block:not(.btn) { display: block; }
 .mt-sm { margin-top: 8px; } .mb-sm { margin-bottom: 8px; }
 .ok { color: var(--green-ink); } .bad { color: var(--red-ink); }
 .two-col { align-items: start; }
