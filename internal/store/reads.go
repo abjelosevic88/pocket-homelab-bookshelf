@@ -105,3 +105,25 @@ func (s *Store) touchBook(ctx context.Context, id int64) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE books SET updated_at = ? WHERE id = ?`, Now(), id)
 	return err
 }
+
+// AllReads returns every read of the user's books, oldest first (one query,
+// for the listed-fields route).
+func (s *Store) AllReads(ctx context.Context, userID int64) ([]Read, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT r.id, r.book_id, r.started_on, r.finished_on, r.abandoned, r.created_at FROM reads r
+		JOIN books b ON b.id = r.book_id WHERE b.user_id = ? ORDER BY r.id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Read{}
+	for rows.Next() {
+		var r Read
+		var ab int
+		if err := rows.Scan(&r.ID, &r.BookID, &r.StartedOn, &r.FinishedOn, &ab, &r.CreatedAt); err != nil {
+			return nil, err
+		}
+		r.Abandoned = ab == 1
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

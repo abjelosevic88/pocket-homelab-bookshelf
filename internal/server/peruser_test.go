@@ -94,6 +94,14 @@ func newShelfHarness(t *testing.T) *shelfHarness {
 			out = map[string]any{"active": true, "kind": "delegated", "scope": scope, "audience": "bookshelf", "user": user,
 				"app": map[string]any{"id": 6, "slug": "move", "name": "Pocket Move"}}
 		}
+		if strings.HasPrefix(in.Token, "pcx_rec_") { // Pocket Insights with pocket:records: pcx_rec_<who>
+			user := map[string]any{"id": 7, "email": "bob@example.com", "name": "Bob", "role": "member"}
+			if strings.TrimPrefix(in.Token, "pcx_rec_") == "ana" {
+				user = map[string]any{"id": 1, "email": "ana@example.com", "name": "Ana", "role": "admin"}
+			}
+			out = map[string]any{"active": true, "kind": "delegated", "scope": "pocket:records", "audience": "bookshelf", "user": user,
+				"app": map[string]any{"id": 10, "slug": "insights", "name": "Pocket Insights"}}
+		}
 		if strings.HasPrefix(in.Token, "pcx_cap_") { // Pocket Hub with one capability scope: pcx_cap_<who>_<search|day|widget|capture>
 			parts := strings.Split(in.Token, "_")
 			user := map[string]any{"id": 7, "email": "bob@example.com", "name": "Bob", "role": "member"}

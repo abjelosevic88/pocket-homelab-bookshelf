@@ -339,6 +339,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/pocket/day/{date}", core.DayHandler(s.pocketDay))
 			r.Get("/pocket/widget", core.WidgetHandler(s.pocketWidget))
 			r.Post("/pocket/capture", capabilities.Capture.CaptureHandler(s.pocketCapture))
+			// what Pocket Insights reads: listed fields only, under pocket:records (records.go)
+			r.Get(strings.TrimPrefix(core.RecordsPath, "/api/v1"), s.records().Handler())
 			r.Post("/import/kindle/preview", s.handleKindlePreview)
 			r.Post("/import/kindle", s.handleKindleImport)
 		})
@@ -462,7 +464,7 @@ func (s *Server) registerWithCore(ctx context.Context) error {
 		Icon:        "/favicon.svg", Version: Version,
 		URL: s.cfg.CoreAppURL, PublicURL: s.cfg.BaseURL, HealthPath: "/healthz", EnvPrefix: "BOOKSHELF",
 		Publishes: []string{"bookshelf.started", "bookshelf.finished", "bookshelf.abandoned", "bookshelf.rated"},
-		Offers:    linkOffers,
+		Offers:    append(append([]core.Offer(nil), linkOffers...), recordsLink.Offer()),
 		Uses:      []core.Use{notesUse, audiobooksUse, libraryUse, requestsUse, aiUse, core.InferenceUse()},
 		Portable:  portable,
 		// what Pocket Search, Pocket Day and Pocket Hub find here on their own
