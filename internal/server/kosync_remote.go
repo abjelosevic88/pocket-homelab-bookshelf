@@ -265,7 +265,7 @@ func (s *Server) enrichKosyncBook(ctx context.Context, u *store.User, d *store.K
 		}
 	}
 	if b.Cover == "" {
-		s.fetchMissingCovers(u.ID, []int64{b.ID}) // ISBN, then the person's AI, in the background
+		s.fetchMissingCovers(u.ID, []int64{b.ID}, true) // ISBN, then the person's AI, in the background
 	}
 }
 

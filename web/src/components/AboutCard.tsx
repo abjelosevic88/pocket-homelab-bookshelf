@@ -3,9 +3,10 @@ import { api, V1 } from '../lib/api'
 import { langName } from '../lib/languages'
 import { Card, Segmented, useAsync, useToast } from './ui'
 import { Icon } from './icons'
+import { ApiKeyNotice } from './ApiKeyNotice'
 
 interface Summary { status: 'ok' | 'unknown'; text: string; source: string; updated_at: string }
-interface Data { langs: string[]; summaries: Record<string, Summary>; writer: boolean }
+interface Data { langs: string[]; summaries: Record<string, Summary>; writer: boolean; key_notice?: { message: string; setup_url: string } | null }
 
 const LANG_KEY = 'pb.characterLang' // the same language choice as the characters
 
@@ -14,7 +15,7 @@ export function AboutCard({ bookId, description }: { bookId: number; description
   const { toast } = useToast()
   const { data, setData, reload } = useAsync(() => api.get<Data>(`${V1}/books/${bookId}/summary`), [bookId])
   const [lang, setLang] = useState(() => localStorage.getItem(LANG_KEY) || '')
-  const pending = !!data && data.writer && data.langs.some(l => !data.summaries[l])
+  const pending = !!data && data.writer && !data.key_notice && data.langs.some(l => !data.summaries[l])
   // While it is being written, look again now and then.
   useEffect(() => {
     if (!pending) return
@@ -31,7 +32,8 @@ export function AboutCard({ bookId, description }: { bookId: number; description
   const again = async () => {
     try { await api.del(`${V1}/books/${bookId}/summary`); setData({ ...data, summaries: {} }); toast('Writing the summary again…') } catch (e) { toast((e as Error).message, 'err') }
   }
-  if (!sum && !description && !pending) return null
+  const needsKey = !!data.key_notice && !sum && data.writer
+  if (!sum && !description && !pending && !needsKey) return null
   return (
     <Card title="About the book" className="mt" actions={(sum || pending) && <>
       {langs.length > 1 && <Segmented size="sm" value={current} onChange={pick} options={langs.map(l => ({ value: l, label: l.toUpperCase(), title: langName(l) }))} />}
@@ -42,7 +44,8 @@ export function AboutCard({ bookId, description }: { bookId: number; description
           <p>{sum.text}</p>
           <p className="muted small">Spoiler-free · written by AI{sum.source ? ` (${sum.source})` : ''} — may contain mistakes.</p>
         </div>
-      ) : pending && <p className="muted small about-summary">A short spoiler-free summary is being written — it appears here shortly.</p>}
+      ) : needsKey ? <ApiKeyNotice className="about-summary" url={data.key_notice!.setup_url} text="The short summary is written automatically, so it needs an Anthropic API key in Pocket AI." />
+        : pending && <p className="muted small about-summary">A short spoiler-free summary is being written — it appears here shortly.</p>}
       {description && <Description text={description} />}
     </Card>
   )

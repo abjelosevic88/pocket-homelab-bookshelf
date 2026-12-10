@@ -34,6 +34,8 @@ type shelfHarness struct {
 	linkToken http.HandlerFunc
 	// manifest answers with what the app last registered with the fake Core.
 	manifest func() map[string]any
+	// aiOn switches on everyone's Pocket AI text-generation link (inference:write).
+	aiOn bool
 }
 
 func newShelfHarness(t *testing.T) *shelfHarness {
@@ -53,6 +55,10 @@ func newShelfHarness(t *testing.T) *shelfHarness {
 		}
 		if r.URL.Path == "/api/v1/links/status" && r.URL.Query().Get("app") == "ai" {
 			w.Header().Set("Content-Type", "application/json")
+			if h.aiOn {
+				w.Write([]byte(`[{"app":"ai","scope":"inference:write","on":true}]`))
+				return
+			}
 			w.Write([]byte(`[]`))
 			return
 		}

@@ -3,10 +3,11 @@ import { api, V1 } from '../lib/api'
 import { langName } from '../lib/languages'
 import { Card, Segmented, useAsync, useToast } from './ui'
 import { Icon } from './icons'
+import { ApiKeyNotice } from './ApiKeyNotice'
 
 interface Character { name: string; role: 'main' | 'supporting'; description: string }
 interface CharacterSet { status: 'ok' | 'none' | 'unknown'; characters: Character[]; source: string; updated_at: string }
-interface Data { langs: string[]; sets: Record<string, CharacterSet>; writer?: 'app' | 'external' }
+interface Data { langs: string[]; sets: Record<string, CharacterSet>; writer?: 'app' | 'external'; key_notice?: { message: string; setup_url: string } | null }
 
 // Role labels in the language being read; others fall back to English.
 const ROLE: Record<string, Record<string, string>> = {
@@ -24,7 +25,7 @@ export function CharactersCard({ bookId }: { bookId: number }) {
   const [lang, setLang] = useState(() => localStorage.getItem(LANG_KEY) || '')
   const [all, setAll] = useState(false)
   // While the app is writing them (it has an OpenAI key), look again every few seconds.
-  const pending = !!data && data.writer === 'app' && data.langs.some(l => !data.sets[l])
+  const pending = !!data && data.writer === 'app' && !data.key_notice && data.langs.some(l => !data.sets[l])
   useEffect(() => {
     if (!pending) return
     const t = setInterval(reload, 5000)
@@ -40,6 +41,9 @@ export function CharactersCard({ bookId }: { bookId: number }) {
     try { await api.del(`${V1}/books/${bookId}/characters`); setData({ ...data, sets: {} }); toast(data.writer === 'app' ? 'Writing the characters again…' : 'Characters will be written again shortly') } catch (e) { toast((e as Error).message, 'err') }
   }
 
+  if (!set && data.key_notice) {
+    return <Card className="mt" title="Characters"><ApiKeyNotice url={data.key_notice.setup_url} text="Characters are written automatically, so they need an Anthropic API key in Pocket AI." /></Card>
+  }
   if (!set) {
     return <Card className="mt" title="Characters"><p className="muted small">{data.writer === 'app' ? 'Being written — they appear here in a minute or two.' : 'Being written — they appear here within about half an hour.'}</p></Card>
   }

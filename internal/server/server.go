@@ -40,6 +40,7 @@ type Server struct {
 	charKick   chan struct{}
 	chars      charWriter
 	summaries  summaryWriter
+	keys       keyNotices // automatic AI work waiting for an Anthropic API key
 	log        *slog.Logger
 	webFS      fs.FS
 	started    time.Time

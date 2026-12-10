@@ -6,28 +6,37 @@ languages (Settings → Metadata), has a language model write a short,
 spoiler-free note on each character — looking the book up on the web when it
 needs to — and saves the result back through the API.
 
-The model runs through a command-line tool you are already signed in to, so
-no API key is needed:
+The model runs through a command-line tool you are signed in to:
 
   claude  Claude Code (`claude -p`, web search allowed)   — default
   codex   OpenAI Codex CLI (`codex exec`, web search on)
 
+Do NOT run this from cron, a systemd timer or any other schedule. A Claude
+(or ChatGPT) subscription is for your own use, not for software that calls the
+model by itself. Writing characters for every new book is the app's job: its
+worker does it through Pocket AI with your Anthropic API key (Pocket AI →
+Settings → App defaults → "API key for apps"), or with an OpenAI key under
+Settings → AI. Use this script by hand, for one book at a time (--book).
+
 Environment:
-  BOOKSHELF_URL     e.g. http://localhost:8171
-  BOOKSHELF_TOKEN   an API token (Settings → API); it covers the books of the person it belongs to
-  ENGINE            claude | codex (default claude)
-  MODEL             model for the engine (default: sonnet for claude, the CLI default for codex)
-  CONCURRENCY       books written at once (default 2)
-  LIMIT             books per run (default 30)
+  BOOKSHELF_URL      e.g. http://localhost:8171
+  BOOKSHELF_TOKEN    an API token (Settings → API); it covers the books of the person it belongs to
+  ENGINE             claude | codex (default claude)
+  ANTHROPIC_API_KEY  with ENGINE set, lets a run without --book work through
+                     everything missing on the API key instead of a subscription
+  MODEL              model for the engine (default: sonnet for claude, the CLI default for codex)
+  CONCURRENCY        books written at once (default 2)
+  LIMIT              books per run (default 30)
 
 Usage:
-  characters.py              write what is missing
   characters.py --book 42    write one book (even if it has characters)
   characters.py --dry-run    print the prompt for the first missing book
+  ENGINE=claude ANTHROPIC_API_KEY=sk-ant-… characters.py
+                             write what is missing, on the API key
 
-Python 3.9+, standard library only. Run it from cron or a systemd timer. While the
-app has its own OpenAI key (Settings → AI) it writes characters itself, and this
-script does nothing unless given --book.
+Python 3.9+, standard library only. While the app writes characters itself
+(Pocket AI or its own OpenAI key, Settings → AI), a run without --book does
+nothing.
 """
 import argparse
 import concurrent.futures
@@ -221,10 +230,15 @@ def main():
     args = ap.parse_args()
     if not TOKEN:
         sys.exit("BOOKSHELF_TOKEN is not set")
+    if not args.book and not args.dry_run and not (os.environ.get("ENGINE") and os.environ.get("ANTHROPIC_API_KEY")):
+        sys.exit("Writing every missing book is automatic work, and a Claude subscription is for your own use only.\n"
+                 "Let Pocket Bookshelf do it: add an Anthropic API key in Pocket AI (Settings → App defaults →\n"
+                 "\"API key for apps\"). For one book by hand: characters.py --book ID. To run this script over\n"
+                 "everything anyway, set ENGINE and ANTHROPIC_API_KEY. Don't run it from a timer or cron.")
 
     missing = api("GET", f"/characters/missing?limit={LIMIT}")
     if missing.get("writer") == "app" and not args.book:
-        return  # the app has an OpenAI key (Settings → AI) and writes characters itself
+        return  # the app writes characters itself (Pocket AI or its OpenAI key, Settings → AI)
     if args.book:
         b = api("GET", f"/books/{args.book}")["book"]
         b = next((m for m in missing["books"] if m["id"] == args.book), b)

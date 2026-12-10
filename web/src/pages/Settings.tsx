@@ -1,4 +1,5 @@
 import { PocketModelSelect } from '../components/PocketModelSelect'
+import { ApiKeyNotice } from '../components/ApiKeyNotice'
 import { AskButton } from '../components/AskButton'
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -788,7 +789,7 @@ function AskStarters({ list, set, model, setModel }: { list: AskStarter[]; set: 
   )
 }
 
-interface AISettings { ai_provider: string; ai_pocket_model: string; ai_configured: boolean; ai_status: { selected: string; detail: string; ready: boolean }; core?: { configured: boolean; registered: boolean }; key_set: boolean; key_hint: string; key_env: boolean; model: string; default_model: string; web_search: boolean }
+interface AISettings { ai_provider: string; ai_pocket_model: string; ai_configured: boolean; ai_status: { selected: string; detail: string; ready: boolean }; core?: { configured: boolean; registered: boolean }; key_set: boolean; key_hint: string; key_env: boolean; model: string; default_model: string; web_search: boolean; auto_key?: { needed: boolean; setup_url?: string } | null }
 interface CharacterStatus { writer: 'app' | 'external'; running: boolean; paused: boolean; waiting: number; written: number; failed: number; last_error: string; last_run?: string }
 
 /** AI: your own OpenAI key lets the app write the characters of your books itself. */
@@ -842,6 +843,7 @@ function AITab() {
         </SettingRow>
         {!coreOn && <NeedsCore what={data.ai_provider === 'pocket' ? 'Pocket AI was picked, but it needs Pocket Core, which this server is not connected to.' : 'Pocket AI needs Pocket Core.'} />}
         <p className="muted small" role="status">Saved selection: {data.ai_status?.detail}</p>
+        {provider !== 'openai' && data.auto_key?.needed && <ApiKeyNotice url={data.auto_key.setup_url} />}
         {provider !== 'openai' && coreOn && <PocketModelSelect value={pocketModel} onChange={setPocketModel} />}
         {provider === 'openai' && <>
           <SettingRow stack title="API key" help={<>From <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">platform.openai.com/api-keys</a>. Stored in the app's database, for your account only. {data.key_env && !data.key_set && 'A key is set through OPENAI_API_KEY.'}</>}>

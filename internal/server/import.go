@@ -87,7 +87,7 @@ func (s *Server) handleImportGoodreads(w http.ResponseWriter, r *http.Request) {
 		created++
 		newIDs = append(newIDs, b.ID)
 	}
-	s.fetchMissingCovers(me(r), newIDs)
+	s.fetchMissingCovers(me(r), newIDs, true)
 	writeJSON(w, http.StatusOK, map[string]int{"created": created, "skipped": skipped})
 }
 
@@ -194,8 +194,11 @@ type coverJob struct {
 // books (all cover-less books of the user when ids is nil), one request every
 // few seconds to stay inside Open Library's rate limit for ISBN lookups. What
 // that does not find is asked of the person's AI (Pocket AI or OpenAI) when
-// one is connected: see aiCovers.
-func (s *Server) fetchMissingCovers(userID int64, ids []int64) bool {
+// one is connected: see aiCovers. auto: the app started it by itself (after
+// an import or sync, the daily run), so its AI requests are background ones
+// and each book looked up counts as tried for the day; while Pocket AI waits
+// for an API key, the books that need AI are left for later.
+func (s *Server) fetchMissingCovers(userID int64, ids []int64, auto bool) bool {
 	if ids != nil && len(ids) == 0 {
 		return false
 	}
@@ -218,6 +221,10 @@ func (s *Server) fetchMissingCovers(userID int64, ids []int64) bool {
 			want[id] = true
 		}
 		useAI := s.openAI(ctx, userID) != nil
+		if auto && useAI && s.autoWaits(ctx, userID, s.autoAI(ctx, userID)) {
+			useAI = false // no API key for automatic work yet: ISBN only, the rest stays due
+		}
+		refused := false
 		var todo []store.Book
 		for _, b := range books {
 			if b.Cover == "" && (b.ISBN13 != "" || useAI) && (ids == nil || want[b.ID]) {
@@ -238,13 +245,21 @@ func (s *Server) fetchMissingCovers(userID int64, ids []int64) bool {
 				ok = err == nil && s.writeCover(ctx, &b, data, ct) == nil
 			}
 			if !ok && useAI {
-				found, err := s.aiCoverFor(ctx, userID, &b)
-				if err != nil {
+				found, err := s.aiCoverFor(ctx, userID, &b, auto)
+				switch {
+				case auto && s.autoRefused(userID, err):
+					refused, useAI = true, false // no API key: this book and the rest stay due
+				case err != nil:
 					// The AI is unreachable or refuses: the rest would fail the same way.
 					s.log.Warn("AI cover lookup", "user", userID, "book", b.ID, "err", err)
 					useAI = false
+				case auto:
+					s.autoOK(userID)
 				}
 				ok = found
+			}
+			if auto && (ok || !refused) {
+				s.coverTriedNow(b.ID)
 			}
 			s.covers.mu.Lock()
 			s.covers.done++
@@ -262,7 +277,7 @@ func (s *Server) fetchMissingCovers(userID int64, ids []int64) bool {
 }
 
 func (s *Server) handleFetchCovers(w http.ResponseWriter, r *http.Request) {
-	s.fetchMissingCovers(me(r), nil)
+	s.fetchMissingCovers(me(r), nil, false) // pressed by the person
 	s.handleCoverStatus(w, r)
 }
 

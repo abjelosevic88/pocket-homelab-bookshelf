@@ -25,9 +25,14 @@ var errNoAI = errors.New("connect Pocket AI (or add an OpenAI key) under Setting
 
 const aiCoverCandidates = 20 // addresses tried per book at most
 
-// aiCovers returns up to limit covers for the book that really download, best first.
-func (s *Server) aiCovers(ctx context.Context, uid int64, b *store.Book, limit int) ([]metadata.CoverOption, *ai.CoverHints, error) {
+// aiCovers returns up to limit covers for the book that really download, best
+// first. auto: the app asks by itself (a background request for Pocket AI);
+// false when the person asked (the cover picker).
+func (s *Server) aiCovers(ctx context.Context, uid int64, b *store.Book, limit int, auto bool) ([]metadata.CoverOption, *ai.CoverHints, error) {
 	o := s.openAI(ctx, uid)
+	if auto {
+		o = s.autoAI(ctx, uid)
+	}
 	if o == nil {
 		return nil, nil, errNoAI
 	}
@@ -107,8 +112,8 @@ func hostOf(u string) string {
 }
 
 // aiCoverFor saves the best AI-found cover on a book with none; false when none was found.
-func (s *Server) aiCoverFor(ctx context.Context, uid int64, b *store.Book) (bool, error) {
-	opts, _, err := s.aiCovers(ctx, uid, b, 1)
+func (s *Server) aiCoverFor(ctx context.Context, uid int64, b *store.Book, auto bool) (bool, error) {
+	opts, _, err := s.aiCovers(ctx, uid, b, 1, auto)
 	if err != nil || len(opts) == 0 {
 		return false, err
 	}
@@ -133,7 +138,7 @@ func (s *Server) handleAICovers(w http.ResponseWriter, r *http.Request) {
 	// The router gives requests 60 seconds; a model thinking about an edition can take longer.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 150*time.Second)
 	defer cancel()
-	opts, hints, err := s.aiCovers(ctx, me(r), b, 12)
+	opts, hints, err := s.aiCovers(ctx, me(r), b, 12, false) // the person opened the picker
 	if errors.Is(err, errNoAI) {
 		writeErr(w, http.StatusServiceUnavailable, err.Error())
 		return

@@ -110,7 +110,7 @@ func (s *Server) writeMissingCharacters(ctx context.Context) {
 		if paused {
 			continue
 		}
-		if oa := s.openAI(ctx, u.ID); oa != nil {
+		if oa := s.autoAI(ctx, u.ID); oa != nil && !s.autoWaits(ctx, u.ID, oa) {
 			s.writeMissingFor(ctx, u.ID, oa)
 		}
 	}
@@ -163,6 +163,16 @@ func (s *Server) writeMissingFor(ctx context.Context, uid int64, oa *ai.OpenAI) 
 					return
 				}
 				err := s.writeCharacters(ctx, oa, j.b, j.langs)
+				if s.autoRefused(uid, err) {
+					// No API key for automatic work: not this book's fault, so no back-off.
+					stopMu.Lock()
+					stop = true
+					stopMu.Unlock()
+					return
+				}
+				if err == nil {
+					s.autoOK(uid)
+				}
 				cw.mu.Lock()
 				defer cw.mu.Unlock()
 				if err == nil {
@@ -281,7 +291,8 @@ func (s *Server) handleGetAISettings(w http.ResponseWriter, r *http.Request) {
 		"ai_provider": aiStatus.Provider, "ai_pocket_model": a.AIPocketModel, "ai_status": aiStatus, "ai_configured": aiStatus.Ready,
 		"key_set": a.OpenAIKey != "", "key_hint": keyHint(a.OpenAIKey), "key_env": s.cfg.OpenAIKey != "" && s.isOwner(r.Context(), me(r)),
 		"model": a.Model, "default_model": ai.DefaultModel, "web_search": a.WebSearch,
-		"core": s.coreStatus(), // the page greys out Pocket AI without Core
+		"core":     s.coreStatus(), // the page greys out Pocket AI without Core
+		"auto_key": s.keySetup(r.Context(), me(r), aiStatus),
 	})
 }
 
@@ -330,6 +341,7 @@ func (s *Server) handlePutAISettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.chars.reset(me(r))
+	s.forgetKeyState(me(r))
 	s.kickCharacters()
 	s.handleGetAISettings(w, r)
 }
@@ -369,6 +381,7 @@ func (s *Server) handleCharacterStatus(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{
 		"writer": writer, "running": cw.running, "paused": cw.paused[uid], "waiting": len(books),
 		"written": cw.written[uid], "last_error": cw.lastError[uid], "failed": len(cw.retryAt[uid]),
+		"key_notice": s.bookKeyNotice(uid),
 	}
 	if !cw.lastRun.IsZero() {
 		out["last_run"] = cw.lastRun.UTC().Format(time.RFC3339)
@@ -379,6 +392,7 @@ func (s *Server) handleCharacterStatus(w http.ResponseWriter, r *http.Request) {
 // handleRunCharacters writes what is missing now (the caller's failed books included).
 func (s *Server) handleRunCharacters(w http.ResponseWriter, r *http.Request) {
 	s.chars.reset(me(r))
+	s.forgetKeyState(me(r))
 	s.kickCharacters()
 	w.WriteHeader(http.StatusAccepted)
 }

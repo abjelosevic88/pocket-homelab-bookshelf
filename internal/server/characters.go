@@ -37,7 +37,8 @@ func (s *Server) handleGetCharacters(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err, "characters")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"langs": s.characterLangs(r.Context(), b.UserID), "sets": sets, "writer": s.characterWriter(r.Context(), b.UserID)})
+	writeJSON(w, http.StatusOK, map[string]any{"langs": s.characterLangs(r.Context(), b.UserID), "sets": sets, "writer": s.characterWriter(r.Context(), b.UserID),
+		"key_notice": s.bookKeyNotice(b.UserID)})
 }
 
 // handlePutCharacters saves characters in one or more languages:

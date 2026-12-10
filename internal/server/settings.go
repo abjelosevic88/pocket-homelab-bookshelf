@@ -295,7 +295,7 @@ func (s *Server) handleImportJSON(w http.ResponseWriter, r *http.Request) {
 		created++
 		newIDs = append(newIDs, b.ID)
 	}
-	s.fetchMissingCovers(me(r), newIDs)
+	s.fetchMissingCovers(me(r), newIDs, true)
 	// Authors: keep the ones followed by hand and hand-edited biographies.
 	for _, ea := range ex.Authors {
 		if !ea.Followed && !ea.Edited {
