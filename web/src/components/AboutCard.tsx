@@ -44,7 +44,7 @@ export function AboutCard({ bookId, description }: { bookId: number; description
           <p>{sum.text}</p>
           <p className="muted small">Spoiler-free · written by AI{sum.source ? ` (${sum.source})` : ''} — may contain mistakes.</p>
         </div>
-      ) : needsKey ? <ApiKeyNotice className="about-summary" url={data.key_notice!.setup_url} text="The short summary is written automatically, so it needs an Anthropic API key in Pocket AI." />
+      ) : needsKey ? <ApiKeyNotice className="about-summary" url={data.key_notice!.setup_url} text="The short summary is written automatically, so it needs an AI API key in Pocket AI." />
         : pending && <p className="muted small about-summary">A short spoiler-free summary is being written — it appears here shortly.</p>}
       {description && <Description text={description} />}
     </Card>

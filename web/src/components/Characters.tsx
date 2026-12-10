@@ -42,7 +42,7 @@ export function CharactersCard({ bookId }: { bookId: number }) {
   }
 
   if (!set && data.key_notice) {
-    return <Card className="mt" title="Characters"><ApiKeyNotice url={data.key_notice.setup_url} text="Characters are written automatically, so they need an Anthropic API key in Pocket AI." /></Card>
+    return <Card className="mt" title="Characters"><ApiKeyNotice url={data.key_notice.setup_url} text="Characters are written automatically, so they need an AI API key in Pocket AI." /></Card>
   }
   if (!set) {
     return <Card className="mt" title="Characters"><p className="muted small">{data.writer === 'app' ? 'Being written — they appear here in a minute or two.' : 'Being written — they appear here within about half an hour.'}</p></Card>

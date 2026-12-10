@@ -77,7 +77,7 @@ Goodreads is a social network, and StoryGraph is too. This is just your notebook
 | **Plan** | Want-to-read queue: reorder, plan for a month (overdue months are flagged), note why you want to read it or who recommended it, start reading with one tap. Yearly goal with pace (“3 behind schedule”). |
 | **Authors** | Created from your books automatically, then filled in from Open Library in the background: short biography (Wikipedia summary when linked), birth/death, photo. Per author: books read, reading, planned, average rating, pages; your books; their full bibliography (English titles where an English edition exists) with one-tap *Want* / *Read it*. Find and follow new authors, edit name (renames it on every book, merges duplicates), bio, dates and photo, re-link to the right Open Library author. |
 | **Ask about a book** | Every book gets its own Pocket AI chats (with Pocket Core): tap a ready question that suits where the book stands — *Recap so far*, *Who's who*, *Discuss the ending*, *Read next*… (yours to edit under Settings → Templates) — or ask your own. Pocket AI gets the book, your page (so it keeps what comes after it to itself), your thoughts and quotes. The book's chats are listed on its page and open beside it. See [Ask about a book](#ask-about-a-book-pocket-ai). |
-| **Characters** | Every novel's characters with a short, spoiler-free note on each, in each of your preferred languages (switch on the book page). Written in the background with Pocket AI (on your Anthropic API key) or your OpenAI key (Settings → AI); one book by hand with `scripts/characters.py`. See [Characters](#characters). |
+| **Characters** | Every novel's characters with a short, spoiler-free note on each, in each of your preferred languages (switch on the book page). Written in the background with Pocket AI (on your API key there — Anthropic, OpenAI or Google) or your OpenAI key (Settings → AI); one book by hand with `scripts/characters.py`. See [Characters](#characters). |
 | **Stats** | Per year: books, pages, average rating, books per month, rating distribution, top authors and tags, formats, longest book, the finished list. All-time totals. |
 | **Metadata** | Open Library and Google Books, searched in parallel, deduplicated by ISBN. ISBN queries pin the exact edition. Covers are downloaded and stored locally, and any book can re-fetch details and cover later. See [docs/metadata.md](docs/metadata.md). |
 | **Import** | Goodreads and StoryGraph CSV exports (ratings, reviews, dates, shelves); missing covers are fetched afterwards by ISBN. **Kindle highlights** from `My Clippings.txt`: matched to your books (also across translations, via Open Library), notes attached, re-imports only add what is new. |
@@ -218,8 +218,8 @@ Responses API.
 
 **With Pocket AI** (through Pocket Core) the same background writing — characters, the short summary and series
 facts for new books, covers found after an import — is marked as automatic work. A Claude subscription is for a
-person's own use, so Pocket AI runs it only on their Anthropic API key (Pocket AI → Settings → App defaults →
-"API key for apps"). Without one the app waits, nothing counts as failed, and Settings → AI and the book page say
+person's own use, so Pocket AI runs it only on their API key (Anthropic, OpenAI or Google; Pocket AI → Settings →
+App defaults → "API key for apps"). Without one the app waits, nothing counts as failed, and Settings → AI and the book page say
 where to add it. What you press yourself (the AI cover picker, *Find missing covers*) still uses the subscription.
 
 `scripts/characters.py` writes one book's characters by hand with a command-line model you're signed in to —

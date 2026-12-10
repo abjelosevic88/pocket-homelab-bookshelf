@@ -14,9 +14,9 @@ The model runs through a command-line tool you are signed in to:
 Do NOT run this from cron, a systemd timer or any other schedule. A Claude
 (or ChatGPT) subscription is for your own use, not for software that calls the
 model by itself. Writing characters for every new book is the app's job: its
-worker does it through Pocket AI with your Anthropic API key (Pocket AI →
-Settings → App defaults → "API key for apps"), or with an OpenAI key under
-Settings → AI. Use this script by hand, for one book at a time (--book).
+worker does it through Pocket AI with your API key (Anthropic, OpenAI or
+Google; Pocket AI → Settings → App defaults → "API key for apps"), or with an
+OpenAI key under Settings → AI. Use this script by hand, for one book at a time (--book).
 
 Environment:
   BOOKSHELF_URL      e.g. http://localhost:8171
@@ -232,8 +232,8 @@ def main():
         sys.exit("BOOKSHELF_TOKEN is not set")
     if not args.book and not args.dry_run and not (os.environ.get("ENGINE") and os.environ.get("ANTHROPIC_API_KEY")):
         sys.exit("Writing every missing book is automatic work, and a Claude subscription is for your own use only.\n"
-                 "Let Pocket Bookshelf do it: add an Anthropic API key in Pocket AI (Settings → App defaults →\n"
-                 "\"API key for apps\"). For one book by hand: characters.py --book ID. To run this script over\n"
+                 "Let Pocket Bookshelf do it: add an API key (Anthropic, OpenAI or Google) in Pocket AI\n"
+                 "(Settings → App defaults → \"API key for apps\"). For one book by hand: characters.py --book ID. To run this script over\n"
                  "everything anyway, set ENGINE and ANTHROPIC_API_KEY. Don't run it from a timer or cron.")
 
     missing = api("GET", f"/characters/missing?limit={LIMIT}")

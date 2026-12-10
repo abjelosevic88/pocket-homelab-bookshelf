@@ -7,7 +7,7 @@ export function ApiKeyNotice({ url, text, className = '' }: { url?: string; text
     <div className={`callout info small ${className}`}>
       <Icon name="info" size={15} />
       <span>
-        {text || 'Writing characters, summaries and facts for new books happens automatically, so it needs an Anthropic API key in Pocket AI.'}
+        {text || 'Writing characters, summaries and facts for new books happens automatically, so it needs an API key (Anthropic, OpenAI or Google) in Pocket AI.'}
         {url && <> <a href={url} target="_blank" rel="noreferrer">Set it up →</a></>}
       </span>
     </div>
